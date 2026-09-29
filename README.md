@@ -2293,3 +2293,29 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## ONVIF Profile M (metadata stream)
+
+Fork additions on `OnvifDevice`, all lazy (one `GetServices`, endpoints re-hosted on the address the
+device was reached on):
+
+- `ensureMedia2()` / `ensureAnalytics()` — resolve to `true` when the Media2 (`tr2`) / Analytics
+  (`tan`) service exists and create `device.services.media2` / `device.services.analytics`.
+- `getMetadataCapabilities()` — `{ supported, profiles: [{ token, name, metadata: { token, analytics,
+  events }, analyticsToken, videoSourceToken }], configurations: [{ token, name, useCount, analytics }] }`.
+- `enableMetadata(profileToken)` / `disableMetadata([profileToken])` — attach an `Analytics=true`
+  metadata configuration to the profile (`SetMetadataConfiguration` + `AddConfiguration`) or remove it (without a token: from every profile that streams analytics metadata).
+- `getMetadataStreamUri({ profileToken, allowConfigure })` — `{ uri, profileToken, configured }` for a
+  profile that streams analytics metadata, or `null`.
+- `getAnalyticsSummary()` — modules and rules (current and supported) per analytics configuration.
+- `getSupportedMetadata()` — Profile M `GetSupportedMetadata`, parsed from the sample frame per analytics
+  module: `[{ type, classes, hasObjects, hasPlate, hasFace, hasVehicle }]`.
+- `getEventTopics()` — prefixed topic names from `GetEventProperties` (`tns1:RuleEngine/…`, vendor
+  prefixes kept).
+- `fetchSnapshot({ rehost: true })` — profile snapshot fetched on the connected host and port.
+
+`OnvifServiceMedia2` (`getProfiles`, `getMetadataConfigurations`, `getMetadataConfigurationOptions`,
+`getAnalyticsConfigurations`, `setMetadataConfiguration`, `addConfiguration`, `removeConfiguration`,
+`getStreamUri`) and `OnvifServiceAnalytics` (`getSupportedAnalyticsModules`, `getAnalyticsModules`,
+`getSupportedRules`, `getRules`) follow the other service modules. The metadata RTP track itself is
+not parsed here; consumers read it with an RTSP client (for example `ffmpeg -allowed_media_types data`).
